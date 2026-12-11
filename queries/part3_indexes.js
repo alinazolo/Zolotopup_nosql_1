@@ -201,3 +201,74 @@ printjson({
 print("\n=== Індекси після оптимізації ===");
 
 printjson(tracks.getIndexes());
+
+
+
+// Завдання 3. Покривний запит
+
+print("\n=== Завдання 3. Covered Query ===");
+
+const coveredFilter = {
+  track_genre: "pop",
+  popularity: { $gte: 70 }
+};
+
+// Крок 1. Звичайний запит без проєкції
+
+print("\n=== Звичайний запит ===");
+
+const regularQuery = tracks
+  .find(coveredFilter)
+  .explain("executionStats");
+
+printjson(regularQuery.queryPlanner.winningPlan);
+printjson(regularQuery.executionStats);
+
+
+// Крок 2. Покривний запит із проєкцією
+
+print("\n=== Покривний запит ===");
+
+const coveredQuery = tracks
+  .find(
+    coveredFilter,
+    {
+      _id: 0,
+      track_genre: 1,
+      popularity: 1,
+      "audio_features.danceability": 1
+    }
+  )
+  .explain("executionStats");
+
+printjson(coveredQuery.queryPlanner.winningPlan);
+printjson(coveredQuery.executionStats);
+
+
+// Крок 3. Порівняння результатів
+
+print("\n=== Порівняння результатів ===");
+
+printjson({
+  regular: {
+    executionTimeMillis:
+      regularQuery.executionStats.executionTimeMillis,
+    totalDocsExamined:
+      regularQuery.executionStats.totalDocsExamined,
+    totalKeysExamined:
+      regularQuery.executionStats.totalKeysExamined,
+    nReturned:
+      regularQuery.executionStats.nReturned
+  },
+
+  covered: {
+    executionTimeMillis:
+      coveredQuery.executionStats.executionTimeMillis,
+    totalDocsExamined:
+      coveredQuery.executionStats.totalDocsExamined,
+    totalKeysExamined:
+      coveredQuery.executionStats.totalKeysExamined,
+    nReturned:
+      coveredQuery.executionStats.nReturned
+  }
+});
